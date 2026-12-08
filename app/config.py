@@ -29,7 +29,7 @@ class Settings:
         self.http_timeout_s: float = float(os.getenv("HTTP_TIMEOUT_S", "20"))
         self.enabled_providers: str = os.getenv(
             "ENABLED_PROVIDERS",
-            "sympla,eventim,tokio-marine,espaco-unimed,cine-joia,t4f,trinta-e",
+            "sympla,eventim,tokio-marine,espaco-unimed,cine-joia,trinta-e",
         )
 
     @property

@@ -8,8 +8,11 @@ Two modes:
    NOTE: this is scoped to one producer, not a global São Paulo catalog.
 
 2. **HTML scrape** of the São Paulo listing
-   (``https://www.sympla.com.br/eventos/sao-paulo-sp``) — heuristic, so it
-   survives redesigns better than fixed selectors, but expect false negatives.
+   (``https://www.sympla.com.br/eventos/sao-paulo-sp``) — the listing is
+   client-side rendered, so a plain HTML fetch yields nothing; this mode is
+   disabled until a headless-browser provider is added (planned).
+
+The provider therefore only runs when ``SYMPLA_TOKEN`` is configured.
 """
 from __future__ import annotations
 
@@ -33,6 +36,11 @@ LISTING_URL = "https://www.sympla.com.br/eventos/sao-paulo-sp"
 
 class SymplaProvider(BaseProvider):
     name = "sympla"
+
+    def __init__(self) -> None:
+        # The listing page is JS-rendered, so without a producer token there
+        # is nothing to scrape (yet). Self-disable to keep refreshes honest.
+        self.enabled = bool(config.settings.sympla_token)
 
     async def fetch(self, client: httpx.AsyncClient) -> list[ShowDraft]:
         if config.settings.sympla_token:

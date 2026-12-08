@@ -13,21 +13,33 @@ from .. import config
 
 SP_OFFSET = timedelta(hours=-3)  # America/Sao_Paulo (no DST since 2019)
 
-# Brazilian dates: 7/12/2026, 07/12/2026, 07-12-2026
+# Brazilian dates, numeric: 7/12/2026, 07/12/2026, 07-12-2026
 _DATE_RE = re.compile(r"\b(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b")
-# Times: "20:00", "20h", "20h30"
-_TIME_RE = re.compile(r"\b(\d{1,2})[h:](\d{2})\b")
 
-# Months for textual dates like "7 de dezembro de 2026"
+# Full month names for textual dates like "7 de dezembro de 2026", or without
+# the year: "20 de dezembro, às 17h" (year is then inferred).
 _MONTHS_PT = {
     "janeiro": 1, "fevereiro": 2, "março": 3, "marco": 3, "abril": 4,
     "maio": 5, "junho": 6, "julho": 7, "agosto": 8, "setembro": 9,
     "outubro": 10, "novembro": 11, "dezembro": 12,
 }
 _TEXT_DATE_RE = re.compile(
-    r"\b(\d{1,2})\s+de\s+(" + "|".join(_MONTHS_PT) + r")\s+(?:de\s+)?(\d{4})\b",
+    r"\b(\d{1,2})\s+de\s+(" + "|".join(_MONTHS_PT) + r")(?:\s+(?:de\s+)?(\d{4}))?\b",
     re.IGNORECASE,
 )
+
+# Abbreviated months: "13 dez", "dom 13 dez", optionally "13 dez 2026"
+_MONTHS_ABBR_PT = {
+    "jan": 1, "fev": 2, "mar": 3, "abr": 4, "mai": 5, "maio": 5,
+    "jun": 6, "jul": 7, "ago": 8, "set": 9, "out": 10, "nov": 11, "dez": 12,
+}
+_ABBR_DATE_RE = re.compile(
+    r"\b(\d{1,2})\s+(" + "|".join(_MONTHS_ABBR_PT) + r")(?:\s+(\d{4}))?\b",
+    re.IGNORECASE,
+)
+
+# Times: "20:00", "20h", "20h30", "às 17h"
+_TIME_RE = re.compile(r"\b(\d{1,2})h(?:(\d{2}))?\b|\b(\d{1,2}):(\d{2})\b")
 
 
 @dataclass
@@ -59,33 +71,65 @@ class BaseProvider(ABC):
 
 
 def parse_br_date(value: str) -> date | None:
+    """Extract a date from text.
+
+    Handles ``dd/mm/yyyy``, ``7 de dezembro de 2026`` and ``13 dez``.
+    When the year is missing, the next occurrence of that day/month
+    (today or later) is inferred.
+    """
     text = value or ""
-    m = _DATE_RE.search(text) or _TEXT_DATE_RE.search(text)
-    if not m:
-        return None
-    if m.re is _TEXT_DATE_RE:
-        day, month_name, year = m.groups()
-        month = _MONTHS_PT[month_name.lower()]
+    day = month = year = None
+
+    m = _DATE_RE.search(text)
+    if m:
+        day, month, year = int(m.group(1)), int(m.group(2)), int(m.group(3))
     else:
-        day, month, year = (int(g) for g in m.groups())
+        m = _TEXT_DATE_RE.search(text)
+        if m:
+            day = int(m.group(1))
+            month = _MONTHS_PT[m.group(2).lower()]
+            year = int(m.group(3)) if m.group(3) else None
+        else:
+            m = _ABBR_DATE_RE.search(text)
+            if m:
+                day = int(m.group(1))
+                month = _MONTHS_ABBR_PT[m.group(2).lower()]
+                year = int(m.group(3)) if m.group(3) else None
+
+    if day is None or month is None:
+        return None
+
+    if year is None:
+        today = date.today()
+        candidate = date(today.year, month, day)
+        if candidate < today:
+            candidate = date(today.year + 1, month, day)
+        return candidate
+
     try:
-        return date(int(year), int(month), int(day))
+        return date(year, month, day)
     except ValueError:
         return None
 
 
 def parse_br_datetime(value: str, *, time_str: str | None = None) -> str | None:
-    """'28/02/2027' (+ optional '20:00') -> '2027-02-28T20:00:00-03:00'."""
+    """'28/02/2027' / '13 dez' / '20 de dezembro, às 17h'
+    -> '2027-02-28T20:00:00-03:00' (defaults to 20:00 when only a date
+    is published)."""
     d = parse_br_date(value)
     if d is None:
         return None
+    hour, minute = 20, 0  # default when a venue publishes only the date
     m = _TIME_RE.search(time_str or value)
     if m:
-        clock = f"{int(m.group(1)):02d}:{int(m.group(2)):02d}:00"
-    else:
-        clock = "20:00:00"  # default when a venue publishes only the date
+        if m.group(3) is not None:  # HH:MM
+            hour, minute = int(m.group(3)), int(m.group(4))
+        elif m.group(2):  # HHhMM
+            hour, minute = int(m.group(1)), int(m.group(2))
+        else:  # HHh
+            hour = int(m.group(1))
     offset = datetime.now(timezone(SP_OFFSET)).isoformat()[-6:]  # "-03:00"
-    return f"{d.isoformat()}T{clock}{offset}"
+    return f"{d.isoformat()}T{hour:02d}:{minute:02d}:00{offset}"
 
 
 def iso_utc_to_sp(iso: str) -> str:

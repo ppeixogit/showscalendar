@@ -34,7 +34,7 @@ any calendar app that supports URL subscriptions.
  ┌──────────────┐   ┌───────────────┐   ┌──────────────┐   ┌───────────────┐
  │ Ticket       │   │ Venue         │   │ Promoter     │   │ Social media  │
  │ platforms    │   │ agendas       │   │ agendas      │   │ (planned)     │
- │ Sympla       │   │ Tokio Marine  │   │ T4F, 30e     │   │ Instagram, X  │
+ │ Sympla       │   │ Tokio Marine  │   │ 30e          │   │ Instagram, X  │
  │ Eventim      │   │ Espaço Unimed │   │              │   │               │
  │              │   │ Cine Joia     │   │              │   │               │
  └──────┬───────┘   └──────┬────────┘   └──────┬───────┘   └──────┬────────┘
@@ -163,7 +163,7 @@ All settings come from environment variables — see [`.env.example`](.env.examp
 | `ADMIN_TOKEN` | `change-me` | Protects `POST /admin/refresh` and override endpoints |
 | `PORT` | `8080` | Web server port |
 | `SYMPLA_TOKEN` | *(empty)* | Sympla public API token (producer-scoped; falls back to HTML scrape) |
-| `ENABLED_PROVIDERS` | `sympla,eventim,...` | Which sources run on refresh |
+| `ENABLED_PROVIDERS` | `sympla,eventim,tokio-marine,espaco-unimed,cine-joia,trinta-e` | Which sources run on refresh |
 | `LOOKAHEAD_DAYS` | `545` | How far ahead scrapers collect |
 | `MUSICBRAINZ_USER_AGENT` | `showscalendar/0.1 …` | Required by the MusicBrainz API |
 
@@ -171,14 +171,18 @@ All settings come from environment variables — see [`.env.example`](.env.examp
 
 | Source | Type | Status |
 | --- | --- | --- |
-| [Sympla](https://www.sympla.com.br/eventos/sao-paulo-sp) | ticket platform | 🟡 API needs a producer token; otherwise heuristic HTML scrape |
+| [Sympla](https://www.sympla.com.br/eventos/sao-paulo-sp) | ticket platform | 🟡 producer API only for now — the public listing is JS-rendered (headless browser planned) |
 | [Eventim Brasil](https://www.eventim.com.br) | ticket platform | 🟡 experimental — talks to the website's internal JSON endpoint |
-| [Tokio Marine Hall](https://tokioarinehall.com.br) | venue | 🟡 heuristic HTML |
-| [Espaço Unimed](https://www.espacounimed.com.br) | venue | 🟡 heuristic HTML |
-| [Cine Joia](https://cinejoia.com.br) | venue | 🟡 heuristic HTML |
-| [Time For Fun (T4F)](https://www.t4f.com.br) | promoter | 🟡 heuristic HTML |
-| [30e](https://30e.com.br) | promoter | 🟡 heuristic HTML |
+| [Tokio Marine Hall](https://www.tokiomarinehall.com.br) | venue | ✅ agenda on the homepage |
+| [Espaço Unimed](https://www.espacounimed.com.br/agenda-de-shows/) | venue | ✅ server-rendered agenda |
+| [Cine Joia](https://cinejoia.com.br) | venue | 🟡 anti-bot check blocks plain scraping |
+| [30e](https://30e.com.br) | promoter | 🟡 experimental |
 | Instagram / X announcements | social | ⬜ planned |
+
+> T4F's website is currently a "coming soon" placeholder and its tickets moved
+> to Tickets For Fun, which is JS-rendered — both need a headless-browser
+> provider (roadmap). The parser understands the date formats those venues use
+> (`13 dez`, `20 de dezembro, às 17h`) and infers the year.
 
 **Adding a source** is usually a one-dict change in
 [`app/scrapers/venues.py`](app/scrapers/venues.py) /
