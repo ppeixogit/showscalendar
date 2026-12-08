@@ -116,7 +116,7 @@ pip install -r requirements.txt
 copy .env.example .env          # Windows   |  cp .env.example .env       (macOS/Linux)
 # edit .env: set ADMIN_TOKEN (and SYMPLA_TOKEN if you have one)
 
-uvicorn app.main:app --reload
+python run.py                   # serves on PORT from .env (default 8080)
 ```
 
 Then open <http://localhost:8080> and trigger a first refresh:

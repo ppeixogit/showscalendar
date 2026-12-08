@@ -1,8 +1,16 @@
-"""Central configuration, loaded from environment variables (see .env.example)."""
+"""Central configuration, loaded from environment variables (see .env.example).
+
+A local ``.env`` file (copied from ``.env.example``) is loaded automatically;
+environment variables that are already set take precedence.
+"""
 from __future__ import annotations
 
 import os
 from pathlib import Path
+
+from dotenv import load_dotenv
+
+load_dotenv()  # no-op when there is no .env; never overrides real env vars
 
 
 class Settings:
