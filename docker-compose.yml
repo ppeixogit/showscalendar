@@ -1,0 +1,11 @@
+services:
+  showscalendar:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      - DB_PATH=/data/shows.db
+      - ADMIN_TOKEN=${ADMIN_TOKEN:-change-me}
+    volumes:
+      # Persist the SQLite database on the host so restarts keep your data.
+      - ./data:/data

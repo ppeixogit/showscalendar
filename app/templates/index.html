@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Showscalendar — Shows em São Paulo</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #171a21; --border: #262b36; --text: #e8eaf0;
+    --muted: #9aa3b2; --accent: #7c5cff; --accent2: #37d5a4; --danger: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; }
+  h1 { margin: 0; font-size: 1.9rem; letter-spacing: -0.02em; }
+  h1 .grad { background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .tagline { margin: 0; color: var(--muted); flex: 1 1 100%; margin-top: -8px; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; border: 1px solid var(--border); }
+  .badge-wip { background: #3a2c12; color: #ffd166; border-color: #6b4f17; }
+  section { margin-top: 32px; }
+  h2 { font-size: 1.25rem; margin: 0 0 8px; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .stats { display: flex; gap: 12px; flex-wrap: wrap; }
+  .stat { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 20px; min-width: 130px; }
+  .stat strong { display: block; font-size: 1.5rem; }
+  .stat span { color: var(--muted); font-size: 0.85rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  tr:last-child td { border-bottom: none; }
+  .muted { color: var(--muted); font-size: 0.85rem; }
+  button { cursor: pointer; }
+  .copy {
+    background: transparent; color: var(--accent2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 4px 10px; font-size: 0.8rem;
+  }
+  .copy:hover { border-color: var(--accent2); }
+  .pill {
+    display: inline-block; margin: 1px 2px; padding: 1px 8px; border-radius: 999px;
+    font-size: 0.72rem; border: 1px solid var(--border); color: var(--muted);
+  }
+  .origin-brazil { color: #4fd97a; border-color: #2c6b40; }
+  .origin-international { color: #7c9dff; border-color: #35477c; }
+  .origin-unknown { color: var(--muted); }
+  .tickets { color: var(--accent2); text-decoration: none; white-space: nowrap; }
+  .tickets:hover { text-decoration: underline; }
+  .builder { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; margin-top: 16px; }
+  .builder select { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px; min-width: 160px; }
+  .builder button {
+    background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 8px 14px; font-weight: 600;
+  }
+  .builder input { flex: 1 1 100%; background: var(--bg); color: var(--accent2); border: 1px solid var(--border); border-radius: 8px; padding: 8px; font-family: ui-monospace, monospace; font-size: 0.8rem; }
+  .filters { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .filters select { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px; }
+  .empty { color: var(--muted); }
+  footer { margin-top: 48px; color: var(--muted); font-size: 0.8rem; border-top: 1px solid var(--border); padding-top: 16px; }
+  code { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 1px 6px; }
+  .steps { color: var(--muted); font-size: 0.9rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>🎸 Show<span class="grad">scalendar</span></h1>
+    <span class="badge badge-wip">🚧 In progress — early v1, data may be incomplete</span>
+    <p class="tagline">Every show in São Paulo, the moment it is announced — straight into your calendar.</p>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><strong>{{ stats.upcoming }}</strong><span>upcoming shows</span></div>
+    <div class="stat"><strong>{{ stats.total }}</strong><span>total tracked</span></div>
+    <div class="stat"><strong>{{ feeds|length }}</strong><span>calendar feeds</span></div>
+  </div>
+
+  <section id="subscribe">
+    <h2>📅 Subscribe your calendar</h2>
+    <p class="steps">
+      <strong>Google Calendar</strong>: Settings → Add calendar → <em>From URL</em> → paste.
+      &nbsp;•&nbsp;
+      <strong>Apple Calendar</strong> (iPhone/Mac): Settings → Accounts → Add Account → <em>Other → Add Subscribed Calendar</em> → paste.
+      Subscribe to as many feeds as you want — each filter below is its own calendar.
+    </p>
+    <div class="panel">
+      <table>
+        <thead><tr><th>Feed</th><th>Shows</th><th></th></tr></thead>
+        <tbody>
+          {% for feed in feeds %}
+          <tr>
+            <td>{{ feed.label }}</td>
+            <td>{{ feed.count }}</td>
+            <td><button class="copy" data-url="{{ feed.path }}">Copy URL</button></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <div class="builder">
+        <select id="origin-select" multiple size="5" title="Origin (hold Ctrl/Cmd for multiple)">
+          {% for o in origin_filters %}<option value="{{ o }}">{{ o }}</option>{% endfor %}
+        </select>
+        <select id="genre-select" multiple size="5" title="Genre (hold Ctrl/Cmd for multiple)">
+          {% for g in genre_buckets %}<option value="{{ g }}">{{ g }}</option>{% endfor %}
+        </select>
+        <button id="build-feed">Generate feed URL</button>
+        <input id="custom-url" readonly placeholder="Your custom feed URL will appear here (and is copied to the clipboard)…">
+      </div>
+    </div>
+  </section>
+
+  <section id="shows">
+    <h2>🎤 Upcoming shows</h2>
+    {% if last_refresh %}
+      <p class="muted">
+        Last refresh: {{ last_refresh.new }} new · {{ last_refresh.updated }} updated ·
+        {{ last_refresh.stats.total }} tracked.
+        Sources:
+        {% for name, info in last_refresh.sources.items() %}
+          {{ name }}{% if info.ok %}({{ info.found }}){% else %}❌{% endif %}{% if not loop.last %}, {% endif %}
+        {% endfor %}
+      </p>
+    {% else %}
+      <p class="muted">No refresh ran yet — Cloud Scheduler (or POST /admin/refresh) will populate this list.</p>
+    {% endif %}
+
+    <div class="filters">
+      <select id="table-origin" onchange="applyTableFilters()">
+        <option value="">All origins</option>
+        {% for o in origin_filters %}<option value="{{ o }}">{{ o }}</option>{% endfor %}
+      </select>
+      <select id="table-genre" onchange="applyTableFilters()">
+        <option value="">All genres</option>
+        {% for g in genre_buckets %}<option value="{{ g }}">{{ g }}</option>{% endfor %}
+      </select>
+    </div>
+
+    <div class="panel">
+      {% if events %}
+      <table>
+        <thead><tr><th>Date (SP)</th><th>Show</th><th>Venue</th><th>Origin</th><th>Genres</th><th></th></tr></thead>
+        <tbody>
+          {% for e in events %}
+          <tr class="event-row" data-origin="{{ e.origin }}" data-detail="{{ e.origin_detail }}" data-genres="{{ e.genres|join(',') }}">
+            <td class="date">{{ e.start_at[:16].replace('T', ' ') }}</td>
+            <td>{{ e.title }}</td>
+            <td>{{ e.venue or '—' }}</td>
+            <td><span class="pill origin-{{ e.origin }}">{{ e.origin_detail or e.origin }}</span></td>
+            <td>{% for g in e.genres %}<span class="pill">{{ g }}</span>{% endfor %}</td>
+            <td>{% if e.ticket_url %}<a class="tickets" href="{{ e.ticket_url }}" target="_blank" rel="noopener">Tickets ↗</a>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="empty">No shows yet — run a refresh to start collecting announcements.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if overrides %}
+  <section id="overrides">
+    <h2>✍️ Manual overrides</h2>
+    <p class="muted">Human fixes applied on top of automatic classification.</p>
+    <div class="panel">
+      <table>
+        <thead><tr><th>Artist</th><th>Country</th><th>Genres</th></tr></thead>
+        <tbody>
+          {% for o in overrides %}
+          <tr><td>{{ o.name }}</td><td>{{ o.country or '—' }}</td><td>{{ o.genres|join(', ') }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+
+  <footer>
+    <p>
+      Sources: Sympla, Eventim, venue agendas (Tokio Marine Hall, Espaço Unimed, Cine Joia), promoters (T4F, 30e).
+      Times in America/Sao_Paulo. Origin/genre via MusicBrainz. <strong>This project is in progress</strong> —
+      scrapers are best-effort and data may be incomplete or wrong.
+    </p>
+  </footer>
+</div>
+
+<script>
+  // ---- Copy feed URLs ------------------------------------------------
+  document.querySelectorAll('.copy').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var url = new URL(btn.dataset.url, window.location.origin).toString();
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(url).then(function () {
+          btn.textContent = 'Copied ✓';
+        });
+      } else {
+        prompt('Copy this URL:', url);
+        btn.textContent = 'Copied ✓';
+      }
+      setTimeout(function () { btn.textContent = 'Copy URL'; }, 1500);
+    });
+  });
+
+  // ---- Custom feed builder -------------------------------------------
+  document.getElementById('build-feed').addEventListener('click', function () {
+    var params = new URLSearchParams();
+    Array.from(document.getElementById('origin-select').selectedOptions)
+      .forEach(function (o) { params.append('origin', o.value); });
+    Array.from(document.getElementById('genre-select').selectedOptions)
+      .forEach(function (o) { params.append('genre', o.value); });
+    var qs = params.toString();
+    var url = new URL('/calendar.ics' + (qs ? '?' + qs : ''), window.location.origin).toString();
+    var input = document.getElementById('custom-url');
+    input.value = url;
+    if (navigator.clipboard) { navigator.clipboard.writeText(url); }
+  });
+
+  // ---- Client-side table filters --------------------------------------
+  function applyTableFilters() {
+    var origin = document.getElementById('table-origin').value;
+    var genre = document.getElementById('table-genre').value;
+    document.querySelectorAll('.event-row').forEach(function (row) {
+      var matchOrigin = !origin ||
+        row.dataset.origin === origin ||
+        row.dataset.detail === origin ||
+        (origin === 'international' && row.dataset.origin === 'international');
+      var matchGenre = !genre || (row.dataset.genres || '').split(',').indexOf(genre) !== -1;
+      row.style.display = (matchOrigin && matchGenre) ? '' : 'none';
+    });
+  }
+</script>
+</body>
+</html>
